@@ -23,6 +23,7 @@ Run it: `python3 -m http.server 8123` in this folder, then open http://localhost
 | `js/outfit.js` | The player's crop top, cargos, Sambas, ponytail and hoops |
 | `js/moves.js` | Jumping and waving |
 | `js/lod.js` | Detail levels, and drawing only what is in view |
+| `js/bougainvillea.js` | The pink trees at the back gate and their falling petals |
 | `js/people.js` | The people, and `Walker`, the woman you control |
 | `js/street.js` | Ground, railings, gates, poles, barricades |
 | `js/world.js` | Where everything stands: trees, parked bikes, edges of the walk |
