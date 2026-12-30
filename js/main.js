@@ -20,7 +20,7 @@ import { Sky, TIMES } from './sky.js';
 import { Sound } from './audio.js';
 import { Film } from './film.js';
 
-const $ = id => document.getElementById(id), touch = matchMedia('(pointer:coarse)').matches, fail = t => { $('go').disabled = true; $('go').textContent = 'Could not start'; $('load').textContent = t; };
+const $ = id => document.getElementById(id) || document.createElement('i'), touch /* a page saved from before an update may lack a newer button, hence the stand-in above */ = matchMedia('(pointer:coarse)').matches, fail = t => { $('go').disabled = true; $('go').textContent = 'Could not start'; $('load').textContent = t; };
 const saved = (() => { try { return JSON.parse(localStorage.getItem('backgate') || '{}'); } catch { return {}; } })(), keep = o => { Object.assign(saved, o); try { localStorage.setItem('backgate', JSON.stringify(saved)); } catch { /* private window */ } };
 // Detail: chosen by hand, or found by watching how fast this device draws.
 let detail = ['auto', 'full', 'light'].includes(saved.detail) ? saved.detail : 'auto', level = 0;
