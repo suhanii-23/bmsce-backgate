@@ -20,6 +20,7 @@ Run it: `python3 -m http.server 8123` in this folder, then open http://localhost
 | `js/vehicles.js` | All vehicle models, wheels, number plates, ground shade |
 | `js/film.js` | Contact shadows, colour and grain (Full detail only) |
 | `js/hostel.js` | What shows through the closed back gate: hostel blocks, lawn, start of the drive |
+| `js/outfit.js` | The player's crop top, cargos, Sambas, ponytail and hoops |
 | `js/people.js` | The people, and `Walker`, the woman you control |
 | `js/street.js` | Ground, railings, gates, poles, barricades |
 | `js/world.js` | Where everything stands: trees, parked bikes, edges of the walk |

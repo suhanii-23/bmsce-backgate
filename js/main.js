@@ -13,6 +13,7 @@ import { plantTrees, wind } from './trees.js';
 import { Fleet, SIZE } from './vehicles.js';
 import { loadPeople, Walker } from './people.js';
 import { Life } from './life.js';
+import { dress } from './outfit.js';
 import { Sky, TIMES } from './sky.js';
 import { Sound } from './audio.js';
 import { Film } from './film.js';
@@ -31,7 +32,7 @@ async function start() {
   const W = makeWorld(), { b } = W; b.finishSigns(aniso); b.build(scene); W.rails.build(scene); leafFall(scene); plantTrees(scene, loader, W.trees, aniso); const count = {}; for (const v of W.parked) count[v.k] = (count[v.k] || 0) + 1; for (const k of ['scooter', 'motorbike', 'auto', 'hatch', 'sedan', 'suv', 'van', 'pickup', 'truck']) count[k] = (count[k] || 0) + (k === 'scooter' ? 12 : 8); const fleet = new Fleet(scene, count); for (const v of W.parked) { fleet.add(v.k, v.x, v.y, v.z, v.r, v.c, v.l || 0); const [hw, hd] = SIZE[v.k]; b.solids.push({ g: rise(v.x), x: v.x, z: v.z, c: Math.cos(v.r), s: -Math.sin(v.r), hw, hd, y0: rise(v.x), y1: rise(v.x) + 1.6 }); }
   $('load').textContent = 'Calling the people…'; await people; const life = new Life(scene, fleet); life.solids = b.solids; life.floor = (x, z) => floorAt(b, x, z, rise(x) + .3); const sky = new Sky(scene, renderer, loader), sound = new Sound(); sound.mute(!!saved.muted); life.onHorn = c => sound.horn(Math.hypot(c.x - me.x, c.z - me.z));
   // Yourself.
-const her = new Walker(scene, 'girl-shirt', 1, await gltf), body = her.mesh; body.frustumCulled = false;
+const her = new Walker(scene, 'girl-tee', 0, await gltf), body = her.mesh; dress(her); body.frustumCulled = false;
   await Promise.race([settled, new Promise(r => setTimeout(r, 15000))]);
 
   const me = { x: -3.2, y: 0, z: 6.6, yaw: Math.PI, pitch: .02, vy: 0, v: new THREE.Vector2(), face: Math.PI }, keys = new Set(), joy = { x: 0, y: 0 }; let gait = [0, 1, 2].includes(saved.gait) ? saved.gait : 0, far = saved.far ?? false, turned = 0, playing = false, time = 'day', bob = 0, cur = '', free = null;
