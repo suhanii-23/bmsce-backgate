@@ -2,6 +2,7 @@
 import { rise, slope } from './land.js';
 import * as THREE from 'three';
 import { glow, night } from './core.js';
+import { view, flock, shadowOnly, slots, tell, thin } from './lod.js';
 import { shell, cabin } from './cars.js';
 const lin = c => { const k = new THREE.Color(c); return [k.r, k.g, k.b]; };
 
@@ -112,30 +113,44 @@ export function groundShade(n, strength, box = 2, solid = .1) { // box: 2 is rou
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), D = g.createImageData(64, 64); for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) { const u = Math.abs(x - 31.5) / 31.5, v = Math.abs(y - 31.5) / 31.5, d = Math.min(1, (u ** box + v ** box) ** (1 / box)), t = Math.min(1, Math.max(0, (1 - d) / (1 - solid))); D.data[(y * 64 + x) * 4 + 3] = 255 * strength * t * t * (3 - 2 * t); } g.putImageData(D, 0, 0);
   const q = new THREE.PlaneGeometry(1, 1); q.rotateX(-Math.PI / 2); const I = new THREE.InstancedMesh(q, new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, toneMapped: false }), n); I.count = 0; I.frustumCulled = false; I.renderOrder = 1; return I;
 }
-const Q = new THREE.Quaternion(), E = new THREE.Euler(), M0 = new THREE.Matrix4(), M1 = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1), VP = new THREE.Vector3();
+const Q = new THREE.Quaternion(), E = new THREE.Euler(), M0 = new THREE.Matrix4(), M1 = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1), VP = new THREE.Vector3(), SC = new THREE.Vector3();
 export class Fleet {
   constructor(scene, count) {
     const std = o => new THREE.MeshStandardMaterial({ vertexColors: true, ...o });
     this.m = { paint: new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .42, metalness: .25, clearcoat: 1, clearcoatRoughness: .08 }), gloss: std({ roughness: .4 }), soft: std({ roughness: .8 }), rough: std({ roughness: .75 }), metal: std({ roughness: .3, metalness: .85 }), glass: std({ roughness: .05, metalness: .5 }), pane: std({ color: '#11181a', roughness: .03, metalness: 0, transparent: true, opacity: .46, depthWrite: false, envMapIntensity: 1.5 }), lamp: glow(std({ roughness: .12, metalness: .2 }), .1, 2.2), lampr: glow(std({ roughness: .15 }), .08, 2) };
     const pm = new THREE.MeshStandardMaterial({ map: plateSheet(), roughness: .5 }); pm.onBeforeCompile = q => { q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute float slot;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv=(uv+vec2(mod(slot,4.),7.-floor(slot/4.)))/vec2(4.,8.);'); };
-    const mesh = (o, p, n) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(o.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(o.c, 3)); const I = new THREE.InstancedMesh(g, this.m[p], n); I.castShadow = p !== 'glass' && p !== 'pane'; I.receiveShadow = true; I.frustumCulled = false; I.count = 0; I.name = 'vehicle'; if (p === 'paint') I.setColorAt(0, new THREE.Color()); scene.add(I); return I; };
+    // From far away a whole vehicle is one light model in one material; only its lamps stay separate, so that they still glow.
+    const plainFar = std({ roughness: .46, metalness: .18 }); plainFar.onBeforeCompile = q => { q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute float tinted;').replace('#include <color_vertex>', 'vColor.rgb=color.rgb;\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb*=mix(vec3(1.),instanceColor.rgb,tinted);\n#endif'); }; plainFar.customProgramCacheKey = () => 'far-car';
+    const geo = o => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(o.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(o.c, 3)); return g; }, named = I => { I.name = 'vehicle'; return I; }, dark = this.m.pane.color.toArray();
     this.sets = {}; for (const [n, make] of Object.entries(MODELS)) {
-      const c = count[n] || 0; if (!c) continue; const k = make(), S = this.sets[n] = { n: 0, max: c, seat: k.seat, seat2: k.seat2, shade: groundShade(c, .88, 4, .5), meshes: Object.entries(k.parts).map(([p, o]) => ({ p, I: mesh(o, p, c) })), wheels: [], plates: k.plates };
-      scene.add(S.shade); const kinds = {}; for (const w of k.wheels) (kinds[[w.r, w.w, w.o.hub, w.o.spokes].join()] ??= []).push(w); for (const at of Object.values(kinds)) { const t = new Kit().tyre(at[0].r, at[0].w, at[0].o); S.wheels.push({ at, meshes: Object.entries(t.parts).map(([p, o]) => mesh(o, p, c * at.length)) }); }
-      if (k.plates.length) { const g = new THREE.PlaneGeometry(1, 1), I = S.plate = new THREE.InstancedMesh(g, pm, c * k.plates.length); S.slots = new THREE.InstancedBufferAttribute(new Float32Array(c * k.plates.length), 1); g.setAttribute('slot', S.slots); I.count = 0; I.frustumCulled = false; I.receiveShadow = true; I.name = 'vehicle'; scene.add(I); }
+      const c = count[n] || 0; if (!c) continue; const k = make(), S = this.sets[n] = { n: 0, max: c, seat: k.seat, seat2: k.seat2, shade: groundShade(c, .88, 4, .5), items: [], wheels: [], plates: k.plates, near: slots(c), nearC: slots(c, 3), farM: slots(c), farC: slots(c, 3), castM: slots(c), r: Math.hypot(...SIZE[n]) + .9 };
+      S.meshes = Object.entries(k.parts).map(([p, o]) => ({ p, lamp: p.startsWith('lamp'), I: named(flock(scene, geo(o), this.m[p], S.near, p === 'paint' ? S.nearC : null)) })); scene.add(S.shade);
+      const light = Object.entries(k.parts).filter(([p]) => !p.startsWith('lamp')).map(([p, o]) => ({ ...o, tint: p === 'paint' ? 1 : 0, mul: p === 'pane' ? dark : [1, 1, 1] })), kinds = {}; for (const w of k.wheels) (kinds[[w.r, w.w, w.o.hub, w.o.spokes].join()] ??= []).push(w);
+      for (const at of Object.values(kinds)) { const t = new Kit().tyre(at[0].r, at[0].w, at[0].o), M = slots(c * at.length); S.wheels.push({ at, M, meshes: Object.entries(t.parts).map(([p, o]) => named(flock(scene, geo(o), this.m[p], M))) }); for (const o of Object.values(t.parts)) for (const w of at) { const p = [...o.p]; for (let i = 0; i < p.length; i += 3) { p[i] += w.x; p[i + 1] += w.y; p[i + 2] += w.z; } light.push({ p, n: o.n, c: o.c }); } }
+      const bike = SIZE[n][0] < .5, lg = thin(light, bike ? .072 : .115); S.far = named(flock(scene, lg, plainFar, S.farM, S.farC)); S.tinyM = slots(c); S.tinyC = slots(c, 3); S.tiny = named(flock(scene, thin(light, bike ? .15 : .24), plainFar, S.tinyM, S.tinyC)); S.cast = named(shadowOnly(scene, lg, S.castM));
+      if (k.plates.length) { const g = new THREE.PlaneGeometry(1, 1), I = S.plate = named(flock(scene, g, pm, slots(c * k.plates.length))); S.slots = slots(c * k.plates.length, 1); g.setAttribute('slot', S.slots); I.name = 'vehicle'; }
     }
   }
   add(kind, x, y, z, ry, tint, lean = 0) {
-    const s = this.sets[kind]; if (!s || s.n >= s.max) return null; const i = s.n++; s.shade.count = s.n; const t = TINT[kind], c = new THREE.Color(t[tint % t.length]); for (const { p, I } of s.meshes) { I.count = s.n; if (p === 'paint') I.setColorAt(i, c); }
-    for (const w of s.wheels) for (const I of w.meshes) I.count = s.n * w.at.length; if (s.plate) { s.plate.count = s.n * s.plates.length; const hire = kind === 'auto' || kind === 'pickup' || kind === 'truck', q = hire ? 24 + (i * 5 + tint) % 8 : (i * 7 + tint * 3) % 24; s.plates.forEach((_, j) => { s.slots.array[i * s.plates.length + j] = q; }); s.slots.needsUpdate = true; }
-    const h = { kind, i }; this.move(h, x, y, z, ry, lean); return h;
+    const s = this.sets[kind]; if (!s || s.n >= s.max) return null; const i = s.n++; s.shade.count = s.n; const t = TINT[kind], hire = kind === 'auto' || kind === 'pickup' || kind === 'truck';
+    const h = { kind, i, c: new THREE.Color(t[tint % t.length]), plate: hire ? 24 + (i * 5 + tint) % 8 : (i * 7 + tint * 3) % 24, mat: new THREE.Matrix4() }; s.items.push(h); this.move(h, x, y, z, ry, lean); return h;
   }
   /** spin: how far the wheels have rolled; steer: front wheel angle; pitch: nose down is positive. */
   move(h, x, y, z, ry, lean = 0, spin = h.i, steer = 0, pitch = 0) {
     y += rise(x); const up = slope(x), tip = Math.atan(up * Math.sin(ry)), roll = Math.atan(up * Math.cos(ry)); pitch -= tip; lean += roll;
-    h.mat ??= new THREE.Matrix4(); h.mat.compose(VP.set(x, y, z), Q.setFromEuler(E.set(pitch, ry, lean, 'YXZ')), ONE); const s = this.sets[h.kind]; for (const { I } of s.meshes) { I.setMatrixAt(h.i, h.mat); I.instanceMatrix.needsUpdate = true; }
-    { const [hw, hd] = SIZE[h.kind]; M1.compose(VP.set(x, y + .015, z), Q.setFromEuler(E.set(-tip, ry, roll, 'YXZ')), new THREE.Vector3(hw * 2.9, 1, hd * 2.45)); s.shade.setMatrixAt(h.i, M1); s.shade.instanceMatrix.needsUpdate = true; }
-    for (const w of s.wheels) w.at.forEach((q, j) => { M0.compose(VP.set(q.x, q.y, q.z), Q.setFromEuler(E.set(spin / q.r, q.z > 0 ? steer : 0, 0, 'YXZ')), ONE).premultiply(h.mat); for (const I of w.meshes) { I.setMatrixAt(h.i * w.at.length + j, M0); I.instanceMatrix.needsUpdate = true; } });
-    if (s.plate) { s.plates.forEach(([px, py, pz, r, w, H], j) => { M1.compose(VP.set(px, py, pz), Q.setFromEuler(E.set(0, r, 0, 'YXZ')), new THREE.Vector3(w, H, 1)).premultiply(h.mat); s.plate.setMatrixAt(h.i * s.plates.length + j, M1); }); s.plate.instanceMatrix.needsUpdate = true; }
+    h.x = x; h.y = y; h.z = z; h.spin = spin; h.steer = steer; h.mat.compose(VP.set(x, y, z), Q.setFromEuler(E.set(pitch, ry, lean, 'YXZ')), ONE); const s = this.sets[h.kind], [hw, hd] = SIZE[h.kind];
+    M1.compose(VP.set(x, y + .015, z), Q.setFromEuler(E.set(-tip, ry, roll, 'YXZ')), SC.set(hw * 2.9, 1, hd * 2.45)); s.shade.setMatrixAt(h.i, M1); s.shade.instanceMatrix.needsUpdate = true;
   }
+  /** Sorts every vehicle into near, far and shadow lists for this frame. */
+  cull() {
+    const reach = view.half + 3;
+    for (const s of Object.values(this.sets)) {
+      let a = 0, b = 0, c = 0, p = 0, e = 0; const far = [];
+      for (const h of s.items) { const d = view.far(h.x, h.z); if (d < reach) h.mat.toArray(s.castM.array, c++ * 16); if (d > view.small || !view.sees(h.x, h.y + .9, h.z, s.r)) continue; if (d - s.r * .5 > view.car) { far.push(h); continue; }
+        h.mat.toArray(s.near.array, a * 16); h.c.toArray(s.nearC.array, a * 3); for (const w of s.wheels) w.at.forEach((q, j) => { M0.compose(VP.set(q.x, q.y, q.z), Q.setFromEuler(E.set(h.spin / q.r, q.z > 0 ? h.steer : 0, 0, 'YXZ')), ONE).premultiply(h.mat).toArray(w.M.array, (a * w.at.length + j) * 16); }); a++; p = this.number(s, h, p); }
+      for (const h of far) { if (view.far(h.x, h.z) > view.car * 2 + 16) { h.mat.toArray(s.tinyM.array, e * 16); h.c.toArray(s.tinyC.array, e++ * 3); } else { h.mat.toArray(s.farM.array, b * 16); h.c.toArray(s.farC.array, b++ * 3); } h.mat.toArray(s.near.array, (a + b + e - 1) * 16); if (view.far(h.x, h.z) < 45) p = this.number(s, h, p); }
+      s.near.needsUpdate = s.nearC.needsUpdate = s.farM.needsUpdate = s.farC.needsUpdate = s.castM.needsUpdate = true; for (const m of s.meshes) tell(m.I, m.lamp ? a + b + e : a); for (const w of s.wheels) { w.M.needsUpdate = true; for (const I of w.meshes) tell(I, a * w.at.length); } tell(s.far, b); tell(s.tiny, e); s.tinyM.needsUpdate = s.tinyC.needsUpdate = true; s.cast.casts = c; s.cast.visible = c > 0; if (s.plate) { tell(s.plate, p); s.plate.instanceMatrix.needsUpdate = s.slots.needsUpdate = true; }
+    }
+  }
+  number(s, h, p) { for (const [x, y, z, r, w, H] of s.plates) { M1.compose(VP.set(x, y, z), Q.setFromEuler(E.set(0, r, 0, 'YXZ')), SC.set(w, H, 1)).premultiply(h.mat).toArray(s.plate.instanceMatrix.array, p * 16); s.slots.array[p++] = h.plate; } return p; }
 }

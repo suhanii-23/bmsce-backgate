@@ -8,11 +8,12 @@ export class Film {
     this.full = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: depth }); this.half = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false });
     const D = { value: depth }, iP = { value: camera.projectionMatrixInverse };
     this.ao = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, uniforms: { tDepth: D, iP, px: { value: new THREE.Vector2() }, zoom: { value: new THREE.Vector2() } }, vertexShader: quad, fragmentShader: `varying vec2 vUv;uniform vec2 px,zoom;${VIEW}
-      void main(){vec3 p=P(vUv);float z=-p.z;if(z>70.){gl_FragColor=vec4(1.);return;}
-      vec3 r=P(vUv+vec2(px.x,0.))-p,l=p-P(vUv-vec2(px.x,0.)),u=P(vUv+vec2(0.,px.y))-p,d=p-P(vUv-vec2(0.,px.y));
+      vec3 C(vec2 uv){return P((floor(uv/px+.25)+.5)*px);} // always from the middle of a pixel, or rows of the road disagree and show as stripes
+      void main(){vec3 p=C(vUv);float z=-p.z;if(z>70.){gl_FragColor=vec4(1.);return;}
+      vec3 r=C(vUv+vec2(px.x,0.))-p,l=p-C(vUv-vec2(px.x,0.)),u=C(vUv+vec2(0.,px.y))-p,d=p-C(vUv-vec2(0.,px.y));
       vec3 n=normalize(cross(abs(r.z)<abs(l.z)?r:l,abs(u.z)<abs(d.z)?u:d));
       vec2 g=mod(floor(gl_FragCoord.xy),4.);float a=6.2832*fract((g.x*4.+g.y)*.618034+.13),o=0.;const float R=.85;vec2 k=min(R*zoom*.5/z,vec2(.16));
-      for(int i=0;i<14;i++){float t=(float(i)+.5)/14.,A=a+float(i)*2.39996;vec3 v=P(vUv+vec2(cos(A),sin(A))*k*t)-p;float q=dot(v,v);o+=max(0.,dot(v,n)-.03-.007*z)/(q+.04)*max(0.,1.-q/(R*R));}
+      for(int i=0;i<14;i++){float t=(float(i)+.5)/14.,A=a+float(i)*2.39996;vec3 v=C(vUv+vec2(cos(A),sin(A))*k*t)-p;float q=dot(v,v);o+=max(0.,dot(v,n)-.03-.007*z)/(q+.04)*max(0.,1.-q/(R*R));}
       gl_FragColor=vec4(vec3(mix(clamp(1.-o*.1,0.,1.),1.,smoothstep(35.,70.,z))),1.);}` });
     this.out = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { tDepth: D, iP, tCol: { value: this.full.texture }, tAO: { value: this.half.texture }, px: { value: new THREE.Vector2() }, t: { value: 0 } }, vertexShader: quad, fragmentShader: `varying vec2 vUv;uniform sampler2D tCol,tAO;uniform vec2 px;uniform float t;${VIEW}
       void main(){vec3 c=texture2D(tCol,vUv).rgb;float z=-P(vUv).z,s=0.,w=0.;

@@ -29,8 +29,10 @@ export class Sky {
     this.fill.intensity = T.fill; this.u.wash.value = T.wash; this.sun.color.set(T.sun); this.sun.intensity = T.power; night.value = T.night; this.scene.fog.color.set(T.fog); this.scene.fog.near = T.far * .12; this.scene.fog.far = T.far * 1.6; this.r.toneMappingExposure = T.exp;
     const s = new THREE.Scene(), d = this.dome.clone(); s.add(d); const tm = this.r.toneMapping; this.r.toneMapping = THREE.NoToneMapping; this.env?.dispose(); this.env = this.pm.fromScene(s, 0, .1, 1000); this.r.toneMapping = tm; this.scene.environment = this.env.texture; this.scene.environmentIntensity = T.env;
   }
+  /** Shadow picture: size in pixels, and how far it reaches either way. */
+  shade(n, half) { const s = this.sun.shadow; if (s.mapSize.x !== n) { s.mapSize.set(n, n); s.map?.dispose(); s.map = null; } Object.assign(s.camera, { left: -half, right: half, top: half, bottom: -half }); s.camera.updateProjectionMatrix(); }
   follow(p, lamps) {
-    this.dome.position.copy(p); const step = 96 / 4096 * 8, x = Math.round(p.x / step) * step, z = Math.round(p.z / step) * step; this.sun.target.position.set(x, 0, z); this.sun.position.set(x, 0, z).addScaledVector(this.dir, 120);
+    this.dome.position.copy(p); const sh = this.sun.shadow, step = sh.camera.right * 2 / sh.mapSize.x * 8, x = Math.round(p.x / step) * step, z = Math.round(p.z / step) * step; this.sun.target.position.set(x, 0, z); this.sun.position.set(x, 0, z).addScaledVector(this.dir, 120);
     const k = this.T.night; if (k) { const near = lamps.map(l => [Math.hypot(l.x - p.x, l.z - p.z) - l.range, l]).sort((a, b) => a[0] - b[0]); this.lamps.forEach((L, i) => { const e = near[i]?.[1]; if (!e) return; L.position.set(e.x, e.y, e.z); L.color.set(e.col); L.distance = e.range; const edge = near[this.lamps.length]?.[0] ?? 99, f = Math.min(1, Math.max(0, (edge - near[i][0]) / 4)); L.intensity = e.power * k * 2.1 * f; }); } else this.lamps.forEach(L => L.intensity = 0);
   }
 }

@@ -104,7 +104,7 @@ function hair(her) {
   const G = new THREE.MeshStandardMaterial({ color: '#d9a93f', metalness: .9, roughness: .25 }); for (const s of [-1, 1]) { const h = new THREE.Mesh(new THREE.TorusGeometry(.017, .0018, 6, 26), G); h.position.set(s * .078, 1.468 - o.y, -.012 - o.z); h.rotation.y = Math.PI / 2 - s * .25; h.castShadow = true; head.add(h); }
   // The tail lags behind each step and lifts when she runs.
   const up = her.update.bind(her); let x = 0, vx = 0, z = 0, vz = 0, face = her.mesh.rotation.y; her.update = (dt, v) => {
-    up(dt, v); const a = her.phase * Math.PI * 2, f = her.mesh.rotation.y, turn = dt ? Math.atan2(Math.sin(f - face), Math.cos(f - face)) / dt : 0; face = f; const tx = .22 * her.r + .05 * her.w + Math.sin(a * 2) * (.05 * her.w + .1 * her.r), tz = Math.sin(a) * (.1 * her.w + .1 * her.r) + Math.max(-.35, Math.min(.35, turn * .09)), h = Math.min(dt, .033);
+    up(dt, v); const a = her.phase * Math.PI * 2, f = her.mesh.rotation.y, turn = dt ? Math.atan2(Math.sin(f - face), Math.cos(f - face)) / dt : 0; face = f; const tx = Math.max(-.25, Math.min(.7, -(her.lift || 0) * .16)) + .22 * her.r + .05 * her.w + Math.sin(a * 2) * (.05 * her.w + .1 * her.r), tz = Math.sin(a) * (.1 * her.w + .1 * her.r) + Math.max(-.35, Math.min(.35, turn * .09)), h = Math.min(dt, .033);
     vx += ((tx - x) * 90 - vx * 9) * h; x += vx * h; vz += ((tz - z) * 90 - vz * 9) * h; z += vz * h; tail.rotation.set(x, 0, z);
   };
 }

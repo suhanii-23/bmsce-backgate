@@ -31,7 +31,9 @@ details{font-size:13px}summary{cursor:pointer;min-height:32px}details p{margin-t
 .playing #map{opacity:1}.playing #tag.on{opacity:1;transform:translate(-50%,0)}
 .hud{position:fixed;left:16px;top:16px;display:none;gap:8px}.playing .hud{display:flex}.hud button{background:rgba(16,44,31,.72)}
 #stick{position:fixed;left:24px;bottom:34px;width:124px;height:124px;border-radius:50%;background:rgba(255,250,240,.16);border:2px solid rgba(255,250,240,.5);display:none;touch-action:none}#stick i{position:absolute;left:37px;top:37px;width:46px;height:46px;border-radius:50%;background:var(--ink)}
-.t{display:none}@media(pointer:coarse){.playing #stick{display:block}.t{display:block}.k{display:none}#tag{bottom:auto;top:196px;font-size:19px}#map{width:120px;height:120px}}
+#hint{position:fixed;left:50%;top:20px;transform:translateX(-50%);background:rgba(16,44,31,.8);padding:10px 18px;border-radius:4px;font-weight:600;font-size:15px;white-space:nowrap;opacity:0;transition:opacity .4s;pointer-events:none}.playing #hint.on{opacity:1}
+.acts{position:fixed;right:20px;bottom:34px;display:none;flex-direction:column;gap:10px}.acts button{background:rgba(16,44,31,.72);min-width:84px;min-height:52px}.acts button.on{background:var(--sun);color:#1c1a10}
+.t{display:none}@media(pointer:coarse){.playing #stick{display:block}.playing .acts{display:flex}.t{display:block}.k{display:none}#tag{bottom:auto;top:196px;font-size:19px}#map{width:120px;height:120px}}
 @media(max-width:600px){#panel{background:rgba(16,44,31,.88)}.in{justify-content:flex-start}}
 @media(prefers-reduced-motion:reduce){#tag,#bar{transition:none}}
 </style>
@@ -43,15 +45,17 @@ details{font-size:13px}summary{cursor:pointer;min-height:32px}details p{margin-t
 <div id="tag" role="status"></div>
 <div class="hud"><button id="menu" type="button">Menu</button><button id="tSpeed" type="button">Speed: Normal</button><button id="tView" class="t" type="button">View</button><button id="tTime" class="t" type="button">Light</button></div>
 <div id="stick"><i></i></div>
+<div class="acts"><button id="tWave" type="button">Wave</button><button id="tRun" type="button">Run</button><button id="tJump" type="button">Jump</button></div>
+<div id="hint">Shift: run &nbsp; Space: jump &nbsp; H: wave</div>
 <section id="panel"><div class="in">
 <div><p class="kn">ಬಿ.ಎಂ.ಎಸ್. ಹಿಂದಿನ ಗೇಟ್</p><h1>BMSCE Back Gate</h1></div>
 <p>Walk 1st Cross from the back gate to Toast Masters and on up the slope to Chats Point and the Harish Fruits corner on Bull Temple Road, or the other way: right for Just Bake, SVC Bank and MK Dosa, left for NCP Tower, TeaDay, Neighbourhood Deli and the 3rd Cross crossing.</p>
 <button id="go" type="button" disabled>Loading…</button>
 <div class="track"><div id="bar"></div></div><p id="load" role="status"></p>
 <div><h2>Go straight to</h2><div class="row" id="places"></div></div>
-<div class="row"><button id="time" type="button">Afternoon</button><button id="speed" type="button">Speed: Normal</button><button id="quality" type="button">Full detail</button><button id="sound" type="button">Sound on</button></div>
-<dl class="k"><dt>W A S D</dt><dd>Walk (Shift to run)</dd><dt>Mouse</dt><dd>Look around</dd><dt>F</dt><dd>Speed: normal, fast, very fast</dd><dt>V</dt><dd>Camera near or far</dd><dt>T</dt><dd>Afternoon, evening, night</dd><dt>M / N</dt><dd>Map / sound</dd><dt>R / Esc</dt><dd>Back to the gate / this menu</dd></dl>
-<p class="t">Left stick walks, push it fully to run. Drag anywhere else to look.</p>
+<div class="row"><button id="time" type="button">Afternoon</button><button id="speed" type="button">Speed: Normal</button><button id="quality" type="button">Detail: Auto</button><button id="sound" type="button">Sound on</button></div>
+<dl class="k"><dt>W A S D</dt><dd>Walk</dd><dt>Shift</dt><dd>Run (hold with W A S D)</dd><dt>Space</dt><dd>Jump</dd><dt>H</dt><dd>Wave hello</dd><dt>Mouse</dt><dd>Look around</dd><dt>F</dt><dd>Speed: normal, fast, very fast</dd><dt>V</dt><dd>Camera near or far</dd><dt>T</dt><dd>Afternoon, evening, night</dd><dt>M / N</dt><dd>Map / sound</dd><dt>R / Esc</dt><dd>Back to the gate / this menu</dd></dl>
+<p class="t">Left stick walks, push it fully or tap Run to run. Jump and Wave are on the right. Drag anywhere else to look.</p>
 <details><summary>What is real, and credits</summary><p>Roads and most building outlines come from OpenStreetMap; shop positions from map listings; the look of the gate, Toast Masters, S.R. Xerox, the yellow house, MK Dosa, SVC Bank, NCP Tower, the S.L.V Bakery and Classic corners, Santhosh Condiments, TeaDay, Neighbourhood Deli, NGH-1, the boys’ hostel, Apna Dhaba, the wedge, Sagar Xerox and the white house beside it, Mount Joy Road behind Just Bake, Richitha Foot Wear, the 3rd Cross crossing behind TeaDay and 2nd Cross Road up to Harish Fruits and Kamat Bugle Rock from Street View and public photos; the hostel blocks seen through the closed back gate partly from a public 360 photo of 2018. One painted Kannada quote on the hostel wall was only partly readable, so its wording is a guess, and so are the momo stall, menus and interiors. The ground is flat except for the climb past Toast Masters, whose height is judged by eye, and that stretch is a little shorter than in reality. This is a fan project, not affiliated with the college or any shop; names and logos belong to their owners.</p><p>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Textures, sky and leaves: Poly Haven (CC0). People: Microsoft Rocketbox (MIT). Your walk: Stride by jakey and Motion Lab by blendi (MIT). Street sounds: Freesound (CC0). Prepared asset files and the idea: <a href="https://github.com/vedantsomwanshi2712-stack/sda-market-3d">SDA Market in 3D</a> by Vedant Somwanshi. Built with three.js (MIT).</p></details>
 </div></section>
 <script type="module" src="js/main.js"></script>

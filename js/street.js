@@ -1,4 +1,5 @@
 // Ground, kerbs, footpaths, fences, gates, poles, wires and street clutter.
+import { tiles } from './lod.js';
 import * as THREE from 'three';
 import { At, T, bg, KN, EN, TALL, FAT, mats, rng } from './core.js';
 import { rise, strips } from './land.js';
@@ -38,16 +39,16 @@ export function ground(b) {
 export function leafFall(scene) {
   const g = new THREE.PlaneGeometry(1, .42, 2, 1), P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setZ(i, Math.abs(P.getX(i)) * .35); for (const i of [0, 2, 3, 5]) P.setY(i, 0); g.rotateX(-Math.PI / 2); g.computeVertexNormals();
   const L = []; for (const [r, n] of [['cross1', 26], ['main3', 9], ['mountSW', 9], ['mountS', 5]]) for (const side of [1, -1]) for (const s of walk(offset(ROADS[r].p, side * (ROADS[r].hw - .12)), .5, 3)) { const k = Math.floor(R() ** 1.4 * n); for (let i = 0; i < k; i++) { const o = (R() ** 2.6) * 1.1 * side, a = (R() - .5) * .7; L.push([s.x + s.dz * o + s.dx * a, .012, s.z - s.dx * o + s.dz * a]); } if (R() < .8) { const o = -(.25 + R() * 1.6) * side; L.push([s.x + s.dz * o, .205, s.z - s.dx * o]); } }
-  const I = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ roughness: .95, side: THREE.DoubleSide }), L.length), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color();
-  L.forEach((p, i) => { const s = .05 + R() * .07; q.setFromEuler(e.set((R() - .5) * .7, R() * 7, (R() - .5) * .7)); I.setMatrixAt(i, m.compose(new THREE.Vector3(p[0], p[1] + rise(p[0]), p[2]), q, new THREE.Vector3(s, s, s))); I.setColorAt(i, c.set(pick(['#a08a4c', '#8a6f3e', '#b5a05a', '#6f5836', '#93864f']))); }); I.receiveShadow = true; I.frustumCulled = false; I.name = 'leaves'; scene.add(I);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  tiles(scene, g, new THREE.MeshStandardMaterial({ roughness: .95, side: THREE.DoubleSide }), L.map(p => { const s = .05 + R() * .07; q.setFromEuler(e.set((R() - .5) * .7, R() * 7, (R() - .5) * .7)); return { m: m.compose(new THREE.Vector3(p[0], p[1] + rise(p[0]), p[2]), q, new THREE.Vector3(s, s, s)).clone(), c: pick(['#a08a4c', '#8a6f3e', '#b5a05a', '#6f5836', '#93864f']) }; }), { reach: 38 });
 }
 
 /** Collects bars and rings of railings, drawn as instances. */
 export class Rails {
   constructor() { this.bars = []; this.rings = []; }
   build(scene) {
-    const mk = (g, list) => { if (!list.length) return; const m = new THREE.InstancedMesh(g, mats.iron, list.length), c = new THREE.Color(); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); list.forEach((e, i) => { m.setMatrixAt(i, e.m); m.setColorAt(i, c.set(e.c)); }); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); };
-    mk(new THREE.BoxGeometry(1, 1, 1), this.bars); mk(new THREE.TorusGeometry(1, .075, 5, 20), this.rings);
+    const white = g => g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)), box = new THREE.BoxGeometry(1, 1, 1); { const I = [...box.index.array]; box.setIndex([...I.slice(0, 12), ...I.slice(24)]); } // nobody sees the ends of a bar
+    tiles(scene, white(box), mats.iron, this.bars, { shadow: true, reach: 260 }); tiles(scene, white(new THREE.TorusGeometry(1, .075, 5, 18)), mats.iron, this.rings, { shadow: true, reach: 260, rough: white(new THREE.TorusGeometry(1, .075, 3, 9)), swap: 14 });
   }
   bar(at, c, x, y, z, w, h, d, rz = 0) { this.bars.push({ c, m: at.m.clone().multiply(new THREE.Matrix4().compose(new THREE.Vector3(x, y + h / 2, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, rz)), new THREE.Vector3(w, h, d))) }); }
   ring(at, c, x, y, z, r) { this.rings.push({ c, m: at.m.clone().multiply(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion(), new THREE.Vector3(r, r, r))) }); }

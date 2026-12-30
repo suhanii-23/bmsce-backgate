@@ -2,6 +2,7 @@
 import { rise } from './land.js';
 import * as THREE from 'three';
 import { rng } from './core.js';
+import { plant } from './lod.js';
 export const wind = { value: 0 };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -15,12 +16,12 @@ const KINDS = {
   bush: { cells: [[0, 2], [1, 2], [0, 0]], tint: ['#aecb74', '#c9dc8e'], h: .25, r: .04, fork: 4, len: .6, up: .8, depth: 2, card: .75, per: 6, bend: .2 },
 };
 function grow(kind, seed) {
-  const K = KINDS[kind], r = rng(seed), wood = { p: [], n: [], u: [], i: [] }, tips = [];
+  const K = KINDS[kind], r = rng(seed), wood = { p: [], n: [], u: [], i: [], far: [] }, tips = [];
   const limb = (a, dir, len, r0, r1, bend, side = 6) => { // a tapering tube
     const N = 5, pts = [a.clone()], d = dir.clone(); for (let i = 0; i < N; i++) { d.add(V((r() - .5) * bend * 2.4, (r() - .42) * bend * 1.5, (r() - .5) * bend * 2.4)).normalize(); pts.push(pts.at(-1).clone().addScaledVector(d, len / N)); }
     const base = wood.p.length / 3, up = Math.abs(dir.y) > .9 ? V(1, 0, 0) : V(0, 1, 0);
     pts.forEach((p, i) => { const t = (pts[i + 1] || p).clone().sub(pts[i ? i - 1 : 0]).normalize(), s = t.clone().cross(up).normalize(), q = s.clone().cross(t), R = r0 + (r1 - r0) * i / N; for (let j = 0; j <= side; j++) { const A = j / side * Math.PI * 2, n = s.clone().multiplyScalar(Math.cos(A)).addScaledVector(q, Math.sin(A)); wood.p.push(p.x + n.x * R, p.y + n.y * R, p.z + n.z * R); wood.n.push(n.x, n.y, n.z); wood.u.push(j / side * Math.max(1, Math.round(r0 * 6)), i / N * len / 1.4); } });
-    for (let i = 0; i < N; i++) for (let j = 0; j < side; j++) { const o = base + i * (side + 1) + j; wood.i.push(o, o + side + 1, o + 1, o + 1, o + side + 1, o + side + 2); } return { end: pts.at(-1), dir: d, pts };
+    for (let i = 0; i < N; i++) for (let j = 0; j < side; j++) { const o = base + i * (side + 1) + j; const T = [o, o + side + 1, o + 1, o + 1, o + side + 1, o + side + 2]; wood.i.push(...T); if (side > 3 || kind === 'bare') wood.far.push(...T); } return { end: pts.at(-1), dir: d, pts };
   };
   const branch = (a, dir, len, rad, depth) => {
     const b = limb(a, dir, len, rad, rad * .62, K.bend, depth > 2 ? 7 : 3); if (depth <= 1) { tips.push({ p: b.end, d: b.dir }); tips.push({ p: b.pts[3], d: b.dir }); return; }
@@ -55,6 +56,8 @@ function leaves() {
     for (const [u, v] of [[0, 0], [.5, 0], [1, 0], [0, 1], [.5, 1], [1, 1]]) { const k = (u - .5) * s, bow = (.25 - (u - .5) ** 2) * s * .55; o.p.push(p.x + side.x * k + up.x * v * s + fw.x * bow, p.y + side.y * k + up.y * v * s + fw.y * bow, p.z + side.z * k + up.z * v * s + fw.z * bow); o.n.push(n.x, n.y, n.z); o.u.push((cell[0] + .01 + u * .98) / 4, 1 - (cell[1] + .995 - v * .985) / 4); o.c.push(col.r, col.g, col.b); o.w.push(v * .8 + .2, ph); }
     o.i.push(b, b + 1, b + 4, b, b + 4, b + 3, b + 1, b + 2, b + 5, b + 1, b + 5, b + 4); } };
 }
+/** The crown from a distance: one card in three, larger, each a plain quad. */
+const sparse = a => { const o = { p: [], n: [], u: [], c: [], w: [], i: [] }, n = a.p.length / 18; for (let k = 0; k < n; k += 3) { const b = k * 6, base = o.p.length / 3, C = [0, 1, 2].map(e => (a.p[b * 3 + e] + a.p[(b + 2) * 3 + e] + a.p[(b + 3) * 3 + e] + a.p[(b + 5) * 3 + e]) / 4); for (const v of [0, 2, 3, 5]) { for (let e = 0; e < 3; e++) { o.p.push(C[e] + (a.p[(b + v) * 3 + e] - C[e]) * 1.62); o.n.push(a.n[(b + v) * 3 + e]); o.c.push(a.c[(b + v) * 3 + e]); } o.u.push(a.u[(b + v) * 2], a.u[(b + v) * 2 + 1]); o.w.push(a.w[(b + v) * 2], a.w[(b + v) * 2 + 1]); } o.i.push(base, base + 1, base + 3, base, base + 3, base + 2); } return o; };
 const geom = a => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(a.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(a.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(a.u, 2)); if (a.c) g.setAttribute('color', new THREE.Float32BufferAttribute(a.c, 3)); if (a.w) g.setAttribute('sway', new THREE.Float32BufferAttribute(a.w, 2)); g.setIndex(a.i); return g; };
 
 export function plantTrees(scene, loader, list, aniso) {
@@ -70,5 +73,6 @@ export function plantTrees(scene, loader, list, aniso) {
   const groups = new Map(); for (const t of list) { const k = `${t.kind}:${t.v % (t.kind === 'rain' ? 4 : 3)}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(t); }
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = V(0, 1, 0);
   for (const [k, ts] of groups) { const [kind, v] = k.split(':'), g = kind === 'mast' ? mast(+v * 13 + 5) : kind === 'palm' ? palm(+v * 17 + 2) : grow(kind, +v * 31 + 9);
-    for (const [geo, mat] of [[geom(g.wood), bark], [geom(g.leaf), leaf]]) { const I = new THREE.InstancedMesh(geo, mat, ts.length); ts.forEach((t, i) => { q.setFromAxisAngle(up, t.r); m.compose(V(t.x, (t.y ?? .15) + rise(t.x), t.z), q, V(t.s * (t.sw || 1), t.s * (t.sy || 1), t.s * (t.sw || 1))); I.setMatrixAt(i, m); }); I.castShadow = I.receiveShadow = true; if (mat === leaf) I.customDepthMaterial = depth; I.computeBoundingSphere(); I.name = 'tree'; scene.add(I); } }
+    const wood = geom(g.wood), crown = geom(g.leaf), light = kind === 'palm' ? crown : geom(sparse(g.leaf)), trunk = g.wood.far?.length ? wood.clone().setIndex(g.wood.far) : wood; crown.computeBoundingSphere(); const B = crown.boundingSphere;
+    plant(scene, ts.map(t => { const s = t.s * Math.max(t.sw || 1, t.sy || 1), y = (t.y ?? .15) + rise(t.x); q.setFromAxisAngle(up, t.r); return { m: m.compose(V(t.x, y, t.z), q, V(t.s * (t.sw || 1), t.s * (t.sy || 1), t.s * (t.sw || 1))).clone(), x: t.x, y: y + B.center.y * t.s * (t.sy || 1), z: t.z, r: (B.radius + Math.hypot(B.center.x, B.center.z)) * s + .5 }; }), [[wood, bark], [crown, leaf]], [[trunk, bark], [light, leaf]], [[trunk, undefined], [light, depth]]); }
 }

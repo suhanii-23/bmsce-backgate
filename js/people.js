@@ -1,6 +1,7 @@
 // People: Microsoft Rocketbox bodies and movements (MIT). See assets/licences.
 import { textBytes } from './bytes.js';
 import * as THREE from 'three';
+import { view } from './lod.js';
 const JOINTS = 22, kinds = {}, q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion();
 export const CAST = ['student-tee', 'student-check', 'student-hoodie', 'girl-tee', 'girl-shirt', 'girl-cardigan', 'kurti', 'salwar', 'polo', 'sweater', 'office', 'office-woman', 'uncle', 'aunty', 'kurta', 'hijab', 'guard', 'rider', 'girl-rider', 'courier', 'auto-driver'];
 export async function loadPeople(loader, onEach) {
@@ -8,9 +9,17 @@ export async function loadPeople(loader, onEach) {
     const d = await textBytes(`assets/people/${n}.txt`), len = new DataView(d).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(d, 4, len))), at = 4 + len, tex = await loader.loadAsync(`assets/people/${n}.webp`); tex.colorSpace = THREE.SRGBColorSpace; tex.flipY = false; tex.anisotropy = 4;
     const geos = h.levels.map(l => { const q = new Uint16Array(d, at + l.pos, l.verts * 3), p = new Float32Array(q.length), g = new THREE.BufferGeometry(); for (let i = 0; i < p.length; i++) p[i] = h.lo[i % 3] + q[i] / 65535 * (h.hi[i % 3] - h.lo[i % 3]); const U = (T, o, c, norm) => new THREE.BufferAttribute(new T(d, at + o, l.verts * c).slice(), c, norm);
       g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', U(Int8Array, l.normal, 3, true)); g.setAttribute('uv', U(Uint16Array, l.uv, 2, true)); g.setAttribute('skinIndex', U(Uint8Array, l.joint, 4)); g.setAttribute('skinWeight', U(Uint8Array, l.weight, 4, true)); g.setAttribute('kind', U(Uint8Array, l.kind, 4)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(d, at + l.index, l.tris * 3), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9, 0), 1.6); return g; });
+    geos.push(coarse(geos.at(-1), .034), coarse(geos.at(-1), .06));
     const clips = {}; for (const [c, o] of Object.entries(h.clips)) clips[c] = { n: o.frames, s: o.seconds, v: new Int16Array(d, at + o.at, o.frames * JOINTS * 7) };
     kinds[n] = { h, geos, clips, tex, mats: {}, inv: Array.from({ length: JOINTS }, (_, j) => new THREE.Matrix4().makeTranslation(-h.rest[j * 3], -h.rest[j * 3 + 1], -h.rest[j * 3 + 2])) }; onEach?.();
   }));
+}
+/** The same body with fewer triangles: every point is stood in for by the first one found in its small cell. */
+function coarse(g, cell) {
+  const P = g.attributes.position, K = g.attributes.kind, U = g.attributes.uv, own = new Map(), at = new Map(), rep = [], spot = [], I = g.index.array, out = [];
+  for (let i = 0; i < P.count; i++) { const k = `${Math.floor(P.getX(i) / cell)},${Math.floor(P.getY(i) / cell)},${Math.floor(P.getZ(i) / cell)}`, w = `${k},${K.getX(i)},${K.getW(i) > 127},${Math.floor(U.getX(i) * 9)},${Math.floor(U.getY(i) * 9)}`; if (!at.has(k)) at.set(k, at.size); spot.push(at.get(k)); if (!own.has(w)) own.set(w, i); rep.push(own.get(w)); }
+  for (let t = 0; t < I.length; t += 3) { const [a, b, c] = [I[t], I[t + 1], I[t + 2]]; if (spot[a] !== spot[b] && spot[b] !== spot[c] && spot[a] !== spot[c]) out.push(rep[a], rep[b], rep[c]); }
+  const h = new THREE.BufferGeometry(); for (const n in g.attributes) h.setAttribute(n, g.attributes[n]); h.setIndex(new THREE.BufferAttribute(new Uint16Array(out), 1)); h.boundingSphere = g.boundingSphere; return h;
 }
 function material(k, dye) {
   return k.mats[dye] ??= (() => { const m = new THREE.MeshStandardMaterial({ map: k.tex, roughness: .8, alphaTest: .4, side: THREE.DoubleSide }), D = k.h.dyes[dye % k.h.dyes.length].map(c => new THREE.Color(c).multiplyScalar(1.1));
@@ -46,7 +55,7 @@ export class Walker {
     this.phase += speed * dt / (1.5 + 1.25 * this.r + Math.max(0, speed - 4) * .32); // metres covered in one full cycle
     const I = this.sample(this.idle, this.idleT), W = this.sample(this.walk, this.phase + this.walk.lead), J = this.sample(this.run, this.phase + this.run.lead), Q = this.q;
     for (let j = 0; j < JOINTS; j++) { Q[j].copy(I[0][j]).slerp(I[1][j], I[2]); q0.copy(W[0][j]).slerp(W[1][j], W[2]); q1.copy(J[0][j]).slerp(J[1][j], J[2]); q0.slerp(q1, this.r); Q[j].slerp(q0, this.w); }
-    const y = I[3] + (W[3] + (J[3] - W[3]) * this.r - I[3]) * this.w; this.fk(Q, y); this.k.geos[0] && (this.mesh.geometry = this.k.geos[0]); this.p.bones.forEach((B, j) => { B.quaternion.copy(Q[j]); B.position.copy(this.pos[j]); });
+    let y = I[3] + (W[3] + (J[3] - W[3]) * this.r - I[3]) * this.w; if (this.extra) y += this.extra(Q, dt); this.fk(Q, y); this.k.geos[0] && (this.mesh.geometry = this.k.geos[0]); this.p.bones.forEach((B, j) => { B.quaternion.copy(Q[j]); B.position.copy(this.pos[j]); });
   }
 }
 export class Person {
@@ -55,7 +64,7 @@ export class Person {
   }
   play(m) { if (m !== this.move && this.k.clips[m]) { this.prev = this.move; this.move = m; this.mix = 0; } }
   pose() { const w = this.mix < 1 ? [[this.prev, 1], [this.move, this.mix]] : [[this.move, 1]]; w.forEach(([m, k], pass) => { const c = this.k.clips[m] || this.k.clips.idle, f = (this.t / c.s % 1) * c.n, i = Math.floor(f) % c.n, j = (i + 1) % c.n, a = f - Math.floor(f), v = c.v; for (let b = 0; b < JOINTS; b++) { const p = (i * JOINTS + b) * 7, q = (j * JOINTS + b) * 7, B = this.bones[b]; q0.set(v[p], v[p + 1], v[p + 2], v[p + 3]); q1.set(v[q], v[q + 1], v[q + 2], v[q + 3]); q0.normalize(); q1.normalize(); q0.slerp(q1, a); const x = (v[p + 4] + (v[q + 4] - v[p + 4]) * a) / 8000, y = (v[p + 5] + (v[q + 5] - v[p + 5]) * a) / 8000, z = (v[p + 6] + (v[q + 6] - v[p + 6]) * a) / 8000; if (pass) { B.quaternion.slerp(q0, k); B.position.lerp(new THREE.Vector3(x, y, z), k); } else { B.quaternion.copy(q0); B.position.set(x, y, z); } } }); }
-  update(dt, rate = 1, dist = 0) { this.t += dt * rate; if (this.mix < 1) this.mix = Math.min(1, this.mix + dt * 4); this.mesh.visible = dist < 90; if (dist > 90) return; const g = this.k.geos[dist < 9 ? 0 : 1]; if (this.mesh.geometry !== g) this.mesh.geometry = g; this.skip = (this.skip || 0) + 1; if (dist > 35 && this.skip % 3) return; this.pose(); }
+  update(dt, rate = 1, dist = 0) { this.t += dt * rate; if (this.mix < 1) this.mix = Math.min(1, this.mix + dt * 4); this.mesh.visible = dist < view.folk; if (dist > view.folk) return; this.mesh.castShadow = dist < view.folkShade; const g = this.k.geos[dist < view.face ? 0 : dist < view.face * 1.7 + 3 ? 1 : dist < view.face * 2 + 22 ? 2 : 3]; if (this.mesh.geometry !== g) this.mesh.geometry = g; this.skip = (this.skip || 0) + 1; const P = this.mesh.position; if (dist > 35 && this.skip % 3 || this.skip % 5 && !view.sees(P.x, P.y + .9, P.z, 1.3)) return; this.pose(); }
   at(x, y, z, ry) { this.mesh.position.set(x, y, z); this.mesh.rotation.y = ry; return this; }
   get stride() { return this.k.h.cycle; }
 }

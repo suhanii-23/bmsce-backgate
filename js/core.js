@@ -1,5 +1,6 @@
 // Building blocks shared by everything: surfaces, a geometry batcher, sign painting and collision.
 import { rise } from './land.js';
+import { detail } from './lod.js';
 import * as THREE from 'three';
 
 export const night = { value: 0 };            // 0 day, 1 night. Shared by every glowing surface.
@@ -83,7 +84,7 @@ export class Builder {
   build(scene) {
     for (const { mat, p, n, u, c, i } of this.chunks.values()) {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(i);
-      const m = new THREE.Mesh(g, mats[mat]); m.castShadow = !/^(asphalt|litter|lit|glass|paint\d+)$/.test(mat); m.receiveShadow = true; m.matrixAutoUpdate = false; m.name = mat; scene.add(m);
+      const m = new THREE.Mesh(g, mats[mat]); m.castShadow = !/^(asphalt|litter|lit|glass|paint\d+)$/.test(mat); m.receiveShadow = true; m.matrixAutoUpdate = false; m.name = mat; scene.add(m); if (/^(metal|iron|cloth|litter)$/.test(mat)) detail(m);
     }
     this.chunks.clear();
   }
@@ -97,12 +98,13 @@ export class Builder {
     const [x, y] = spot, c = pg.c; c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.translate(x, y); fn(c, w, h); c.restore();
     return { page: pg.key, uv: [(x + 1) / S, 1 - (y + h - 1) / S, (x + w - 1) / S, 1 - (y + 1) / S] };
   }
-  finishSigns(aniso) {
+  finishSigns(aniso, small) { // small: half-size pictures, for devices with little graphics memory
     const r = rng(41);
     for (const pg of this.pages) {
       const c = pg.c; c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(158,146,126,.24)'; c.fillRect(0, 0, 4096, 4096);
       for (let i = 0; i < 2600; i++) { const x = r() * 4096, y = r() * 4096; c.fillStyle = `rgba(${r() < .6 ? '74,62,48' : '196,186,168'},${.03 + r() * .07})`; if (r() < .5) c.fillRect(x, y, 1 + r() * 5, 30 + r() * 150); else { c.beginPath(); c.ellipse(x, y, 5 + r() * 50, 4 + r() * 22, r() * 3, 0, 7); c.fill(); } }
       c.globalCompositeOperation = 'source-over';
+      if (small) { const h = document.createElement('canvas'); h.width = h.height = 2048; const x = h.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(pg.cv, 0, 0, 2048, 2048); pg.cv.width = pg.cv.height = 1; pg.cv = h; }
       const t = new THREE.CanvasTexture(pg.cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso;
       mats['sign' + pg.key] = new THREE.MeshStandardMaterial({ map: t, alphaTest: .3, vertexColors: true, roughness: .55, side: THREE.DoubleSide });
       mats['paint' + pg.key] = new THREE.MeshBasicMaterial({ map: t, fog: false, toneMapped: false, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor });
