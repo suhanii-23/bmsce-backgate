@@ -28,7 +28,7 @@ Run it: `python3 -m http.server 8123` in this folder, then open http://localhost
 | `js/street.js` | Ground, railings, gates, poles, barricades |
 | `js/world.js` | Where everything stands: trees, parked bikes, edges of the walk |
 | `js/life.js` | Traffic and people |
-| `js/sky.js` | Afternoon, evening and night light |
+| `js/sky.js` | Morning, afternoon, evening and night light |
 
 ## Look
 The gate, railings, hostels, trees and daylight follow Google Street View of 1st Cross Rd (January 2026), used only to look at: no Google images are in this project. What shows of the hostels behind the gate follows a public 360 photo of the inner road (March 2018), looked at in the same way.

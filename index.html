@@ -15,26 +15,29 @@ html,body{margin:0;height:100%;overflow:hidden;background:#26392f;color:var(--in
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 button{font:600 15px/1.2 Poppins,Arial,sans-serif;min-height:44px;border:0;border-radius:4px;padding:10px 16px;cursor:pointer;background:rgba(255,250,240,.14);color:var(--ink)}
 button:hover{background:rgba(255,250,240,.24)}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-#panel{position:fixed;inset:0;overflow:auto;background:linear-gradient(90deg,rgba(16,44,31,.95),rgba(16,44,31,.82) 46%,rgba(16,44,31,.12) 82%)}
-.in{max-width:600px;min-height:100%;padding:36px clamp(20px,5vw,64px);display:flex;flex-direction:column;justify-content:center;gap:18px}
-h1{font:400 clamp(46px,8vw,78px)/1.02 Anton,Impact,sans-serif;margin:0;color:var(--sun)}
-.kn{font:700 26px/1.2 "Baloo Tamma 2",sans-serif;margin:0 0 -8px}
-p{margin:0;max-width:54ch}
-#go{background:var(--sun);color:#1c1a10;font-size:19px;padding:15px 30px;align-self:flex-start}#go:hover{background:#ffd94d}#go:disabled{background:#8d8a63;cursor:default}
-.track{height:4px;background:rgba(255,255,255,.18);max-width:320px}#bar{height:100%;width:0;background:var(--sun);transition:width .2s}
+#panel{position:fixed;z-index:5;inset:0;display:flex;padding:20px;overflow:auto;background:rgba(14,24,19,.42)}
+.in{width:min(780px,100%);margin:auto;padding:clamp(22px,3.2vw,38px) clamp(20px,3.6vw,44px);display:flex;flex-direction:column;gap:16px;background:#fdf6e6;color:#2a2822;border-radius:10px;box-shadow:0 20px 70px rgba(0,0,0,.4)}
+h1{font:400 clamp(38px,5vw,56px)/1.05 Anton,Impact,sans-serif;margin:0;color:#a63a22}
+.kn{font:700 22px/1.2 "Baloo Tamma 2",sans-serif;margin:0 0 -4px;color:#4c5f45}
+p{margin:0;max-width:62ch}
+.in button{background:#efe4cb;color:#2a2822}.in button:hover{background:#e4d5b4}.in button:focus-visible{outline-color:#2d5f7c}
+.in #go{background:#a63a22;color:#fff;font-size:19px;padding:15px 30px;align-self:flex-start}.in #go:hover{background:#8b2e19}.in #go:disabled{background:#8c8371;cursor:default}
+.two{display:grid;grid-template-columns:1.15fr 1fr;gap:18px 36px;align-items:start}
+.ready .track{display:none}.track{height:4px;background:rgba(42,40,34,.15);max-width:320px}#bar{height:100%;width:0;background:#a63a22;transition:width .2s}
 #load:empty{display:none}#load{font-size:14px}
 h2{font-size:16px;margin:4px 0 8px}.row{display:flex;flex-wrap:wrap;gap:8px}#places button{font-size:14px;padding:8px 12px}
 dl{display:grid;grid-template-columns:auto 1fr;gap:3px 16px;margin:0;font-size:14px}dt{font-weight:700}dd{margin:0}
-details{font-size:13px}summary{cursor:pointer;min-height:32px}details p{margin-top:6px}a{color:var(--sun)}
-#map{position:fixed;right:16px;top:16px;width:168px;height:168px;border-radius:50%;border:3px solid var(--ink);opacity:0}
+details{font-size:13px}summary{cursor:pointer;min-height:32px}details p{margin-top:6px}a{color:#8b2e19}
+#times{position:fixed;z-index:6;right:16px;top:16px;display:flex;padding:3px;border-radius:6px;background:rgba(16,44,31,.82)}#times button{font-size:14px;padding:8px 13px;background:none}#times button:hover{background:rgba(255,250,240,.16)}#times button[aria-pressed=true]{background:var(--sun);color:#1c1a10}
+#map{position:fixed;right:16px;top:82px;width:168px;height:168px;border-radius:50%;border:3px solid var(--ink);opacity:0}
 #tag{position:fixed;left:50%;bottom:34px;transform:translate(-50%,12px);background:var(--sun);color:#1c1a10;font:400 24px/1 Anton,Impact,sans-serif;padding:12px 18px;opacity:0;transition:.25s;pointer-events:none;white-space:nowrap}
 .playing #map{opacity:1}.playing #tag.on{opacity:1;transform:translate(-50%,0)}
-.hud{position:fixed;left:16px;top:16px;display:none;gap:8px}.playing .hud{display:flex}.hud button{background:rgba(16,44,31,.72)}
+.hud{position:fixed;left:16px;top:16px;display:none;gap:8px}.playing .hud{display:flex}.hud button{background:rgba(16,44,31,.82)}
 #stick{position:fixed;left:24px;bottom:34px;width:124px;height:124px;border-radius:50%;background:rgba(255,250,240,.16);border:2px solid rgba(255,250,240,.5);display:none;touch-action:none}#stick i{position:absolute;left:37px;top:37px;width:46px;height:46px;border-radius:50%;background:var(--ink)}
-#hint{position:fixed;left:50%;top:20px;transform:translateX(-50%);background:rgba(16,44,31,.8);padding:10px 18px;border-radius:4px;font-weight:600;font-size:15px;white-space:nowrap;opacity:0;transition:opacity .4s;pointer-events:none}.playing #hint.on{opacity:1}
+#hint{position:fixed;left:50%;bottom:98px;white-space:pre-wrap!important;width:max-content;max-width:calc(100vw - 32px);text-align:center;transform:translateX(-50%);background:rgba(16,44,31,.8);padding:10px 18px;border-radius:4px;font-weight:600;font-size:15px;white-space:nowrap;opacity:0;transition:opacity .4s;pointer-events:none}.playing #hint.on{opacity:1}
 .acts{position:fixed;right:20px;bottom:34px;display:none;flex-direction:column;gap:10px}.acts button{background:rgba(16,44,31,.72);min-width:84px;min-height:52px}.acts button.on{background:var(--sun);color:#1c1a10}
-.t{display:none}@media(pointer:coarse){.playing #stick{display:block}.playing .acts{display:flex}.t{display:block}.k{display:none}#tag{bottom:auto;top:196px;font-size:19px}#map{width:120px;height:120px}}
-@media(max-width:600px){#panel{background:rgba(16,44,31,.88)}.in{justify-content:flex-start}}
+.t{display:none}@media(pointer:coarse){.playing #stick{display:block}.playing .acts{display:flex}.t{display:block}.k{display:none}#tag{bottom:auto;top:196px;font-size:19px}#map{width:120px;height:120px}#tag{top:220px!important}}
+@media(max-width:700px){#panel{padding:10px}.two{grid-template-columns:1fr}#times{left:12px;right:12px;top:10px}#times button{flex:1;padding:8px 4px;font-size:13px}body:not(.playing) #times{display:none}.hud{left:12px;top:70px;flex-wrap:wrap;width:190px}#map{top:70px!important;right:12px}}
 @media(prefers-reduced-motion:reduce){#tag,#bar{transition:none}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/"}}</script>
@@ -43,21 +46,23 @@ details{font-size:13px}summary{cursor:pointer;min-height:32px}details p{margin-t
 <canvas id="view" aria-label="3D street view"></canvas>
 <canvas id="map" width="336" height="336" aria-hidden="true"></canvas>
 <div id="tag" role="status"></div>
-<div class="hud"><button id="menu" type="button">Menu</button><button id="tSpeed" type="button">Speed: Normal</button><button id="tView" class="t" type="button">View</button><button id="tTime" class="t" type="button">Light</button></div>
+<div id="times" role="group" aria-label="Time of day"></div>
+<div class="hud"><button id="menu" type="button">Menu</button><button id="tView" class="t" type="button">View</button><button id="speed" type="button">Speed: Normal</button></div>
 <div id="stick"><i></i></div>
 <div class="acts"><button id="tWave" type="button">Wave</button><button id="tRun" type="button">Run</button><button id="tJump" type="button">Jump</button></div>
-<div id="hint">Shift: run &nbsp; Space: jump &nbsp; H: wave</div>
+<div id="hint" role="status"></div>
 <section id="panel"><div class="in">
 <div><p class="kn">ಬಿ.ಎಂ.ಎಸ್. ಹಿಂದಿನ ಗೇಟ್</p><h1>BMSCE Back Gate</h1></div>
-<p>Walk 1st Cross from the back gate to Toast Masters and on up the slope to Chats Point and the Harish Fruits corner on Bull Temple Road, or the other way: right for Just Bake, SVC Bank and MK Dosa, left for NCP Tower, TeaDay, Neighbourhood Deli and the 3rd Cross crossing.</p>
+<p class="k">A 3D walk of the street behind BMS College of Engineering. Start at the back gate and wander to Toast Masters, MK Dosa, TeaDay and the other usual spots. Move with <b>W A S D</b> or the <b>arrow keys</b>, and use the mouse to look around.</p>
+<p class="t">A 3D walk of the street behind BMS College of Engineering. Start at the back gate and wander to Toast Masters, MK Dosa, TeaDay and the other usual spots. The left stick walks; push it fully or tap Run to run. Drag anywhere else to look.</p>
 <button id="go" type="button" disabled>Loading…</button>
 <div class="track"><div id="bar"></div></div><p id="load" role="status"></p>
-<div><h2>Go straight to</h2><div class="row" id="places"></div></div>
-<div class="row"><button id="time" type="button">Afternoon</button><button id="speed" type="button">Speed: Normal</button><button id="quality" type="button">Detail: Auto</button><button id="sound" type="button">Sound on</button></div>
-<dl class="k"><dt>W A S D</dt><dd>Walk</dd><dt>Shift</dt><dd>Run (hold with W A S D)</dd><dt>Space</dt><dd>Jump</dd><dt>H</dt><dd>Wave hello</dd><dt>Mouse</dt><dd>Look around</dd><dt>F</dt><dd>Speed: normal, fast, very fast</dd><dt>V</dt><dd>Camera near or far</dd><dt>T</dt><dd>Afternoon, evening, night</dd><dt>M / N</dt><dd>Map / sound</dd><dt>R / Esc</dt><dd>Back to the gate / this menu</dd></dl>
-<p class="t">Left stick walks, push it fully or tap Run to run. Jump and Wave are on the right. Drag anywhere else to look.</p>
+<div class="two">
+<dl class="k"><dt>W A S D or arrows</dt><dd>Walk</dd><dt>Mouse</dt><dd>Look around</dd><dt>Shift</dt><dd>Run</dd><dt>Space</dt><dd>Jump</dd><dt>H</dt><dd>Wave hello</dd><dt>F</dt><dd>Speed: normal, fast, very fast</dd><dt>T</dt><dd>Change time of day</dd><dt>V</dt><dd>Camera near or far</dd><dt>M / N</dt><dd>Map / sound</dd><dt>R</dt><dd>Back to the gate</dd><dt>Esc</dt><dd>This menu</dd></dl>
+<div><h2>Go straight to</h2><div class="row" id="places"></div><h2 style="margin-top:16px">Slow or jerky? Try Light detail</h2><div class="row"><button id="quality" type="button">Detail: Auto</button><button id="sound" type="button">Sound on</button></div></div>
+</div>
 <details><summary>What is real, and credits</summary><p>Roads and most building outlines come from OpenStreetMap; shop positions from map listings; the look of the gate, Toast Masters, S.R. Xerox, the yellow house, MK Dosa, SVC Bank, NCP Tower, the S.L.V Bakery and Classic corners, Santhosh Condiments, TeaDay, Neighbourhood Deli, NGH-1, the boys’ hostel, Apna Dhaba, the wedge, Sagar Xerox and the white house beside it, Mount Joy Road behind Just Bake, Richitha Foot Wear, the 3rd Cross crossing behind TeaDay and 2nd Cross Road up to Harish Fruits and Kamat Bugle Rock from Street View and public photos; the hostel blocks seen through the closed back gate partly from a public 360 photo of 2018. One painted Kannada quote on the hostel wall was only partly readable, so its wording is a guess, and so are the momo stall, menus and interiors. The ground is flat except for the climb past Toast Masters, whose height is judged by eye, and that stretch is a little shorter than in reality. This is a fan project, not affiliated with the college or any shop; names and logos belong to their owners.</p><p>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Textures, sky and leaves: Poly Haven (CC0). People: Microsoft Rocketbox (MIT). Your walk: Stride by jakey and Motion Lab by blendi (MIT). Street sounds: Freesound (CC0). Prepared asset files and the idea: <a href="https://github.com/vedantsomwanshi2712-stack/sda-market-3d">SDA Market in 3D</a> by Vedant Somwanshi. Built with three.js (MIT).</p></details>
 </div></section>
-<script type="module" src="js-3/main.js"></script>
+<script type="module" src="js-4/main.js"></script>
 </body>
 </html>

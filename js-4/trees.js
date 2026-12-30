@@ -3,6 +3,7 @@ import { rise } from './land.js';
 import * as THREE from 'three';
 import { rng } from './core.js';
 import { plant } from './lod.js';
+import { BLOOMS, CLIMBS, bloomSheet, petals } from './bougainvillea.js';
 export const wind = { value: 0 };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -13,12 +14,14 @@ const KINDS = {
   neem: { cells: [[0, 1], [1, 1]], tint: ['#a9c774', '#8db060', '#c0d68a'], h: 3.2, r: .24, fork: 3, len: 3, up: .85, depth: 4, card: 1.45, per: 12, bend: .13 },
   // Rain tree in January: mostly bare twigs against the sky.
   bare: { cells: [[2, 1], [3, 1]], tint: ['#b9bd84', '#a3ab6c', '#c9c08a'], h: 5, r: .27, fork: 3, len: 4.2, up: .95, depth: 6, card: .8, per: 2, bend: .2, shrink: .7 },
+  // Bougainvillea: a few leaning stems whose long shoots arch over and hang. Its sprays are on a 2 x 2 sheet of their own.
+  bloom: { cells: [[0, 0], [1, 0], [0, 1], [0, 0], [1, 1], [1, 1]], tint: ['#ffffff', '#e3c4d4', '#f6e2ec'], h: 1.95, r: .1, fork: 5, len: 1.45, up: 1.2, depth: 4, card: .62, per: 9, bend: .2, droop: .1, sheet: 2 },
   bush: { cells: [[0, 2], [1, 2], [0, 0]], tint: ['#aecb74', '#c9dc8e'], h: .25, r: .04, fork: 4, len: .6, up: .8, depth: 2, card: .75, per: 6, bend: .2 },
 };
 function grow(kind, seed) {
   const K = KINDS[kind], r = rng(seed), wood = { p: [], n: [], u: [], i: [], far: [] }, tips = [];
   const limb = (a, dir, len, r0, r1, bend, side = 6) => { // a tapering tube
-    const N = 5, pts = [a.clone()], d = dir.clone(); for (let i = 0; i < N; i++) { d.add(V((r() - .5) * bend * 2.4, (r() - .42) * bend * 1.5, (r() - .5) * bend * 2.4)).normalize(); pts.push(pts.at(-1).clone().addScaledVector(d, len / N)); }
+    const N = 5, pts = [a.clone()], d = dir.clone(); for (let i = 0; i < N; i++) { d.add(V((r() - .5) * bend * 2.4, (r() - .42) * bend * 1.5 - (K.droop || 0) * (len < K.len ? 1 : 0), (r() - .5) * bend * 2.4)).normalize(); pts.push(pts.at(-1).clone().addScaledVector(d, len / N)); }
     const base = wood.p.length / 3, up = Math.abs(dir.y) > .9 ? V(1, 0, 0) : V(0, 1, 0);
     pts.forEach((p, i) => { const t = (pts[i + 1] || p).clone().sub(pts[i ? i - 1 : 0]).normalize(), s = t.clone().cross(up).normalize(), q = s.clone().cross(t), R = r0 + (r1 - r0) * i / N; for (let j = 0; j <= side; j++) { const A = j / side * Math.PI * 2, n = s.clone().multiplyScalar(Math.cos(A)).addScaledVector(q, Math.sin(A)); wood.p.push(p.x + n.x * R, p.y + n.y * R, p.z + n.z * R); wood.n.push(n.x, n.y, n.z); wood.u.push(j / side * Math.max(1, Math.round(r0 * 6)), i / N * len / 1.4); } });
     for (let i = 0; i < N; i++) for (let j = 0; j < side; j++) { const o = base + i * (side + 1) + j; const T = [o, o + side + 1, o + 1, o + 1, o + side + 1, o + side + 2]; wood.i.push(...T); if (side > 3 || kind === 'bare') wood.far.push(...T); } return { end: pts.at(-1), dir: d, pts };
@@ -29,8 +32,15 @@ function grow(kind, seed) {
   };
   const t = limb(V(0, -.2, 0), V((r() - .5) * .25, 1, (r() - .5) * .25).normalize(), K.h, K.r * 1.25, K.r, K.bend * .5, 9);
   for (let i = 0; i < K.fork; i++) { const A = i / K.fork * Math.PI * 2 + r(), d = V(Math.cos(A), K.up + r() * .3, Math.sin(A)).normalize(); branch(t.end, d, K.len * (.85 + r() * .3), K.r * .66, K.depth - 1); }
-  const c = tips.reduce((s, q) => s.add(q.p), V(0, 0, 0)).divideScalar(tips.length), L = leaves(); for (const q of tips) for (let i = 0; i < K.per; i++) { const s = K.card * 1.15, p = q.p.clone().add(V((r() - .5) * s, (r() - .55) * s * .8, (r() - .5) * s)); L.card(p, V(r() - .5 + q.d.x, r() * .6 - .1, r() - .5 + q.d.z).normalize(), K.card * (.75 + r() * .5), K.cells[Math.floor(r() * K.cells.length)], K.tint[Math.floor(r() * K.tint.length)], c, r); }
-  return { wood, leaf: L.o };
+  const c = tips.reduce((s, q) => s.add(q.p), V(0, 0, 0)).divideScalar(tips.length), L = leaves(K.sheet); for (const q of tips) for (let i = 0; i < K.per; i++) { const s = K.card * 1.15, p = q.p.clone().add(V((r() - .5) * s, (r() - .55) * s * .8, (r() - .5) * s)); L.card(p, V(r() - .5 + q.d.x, r() * .6 - .1, r() - .5 + q.d.z).normalize(), K.card * (.75 + r() * .5), K.cells[Math.floor(r() * K.cells.length)], K.tint[Math.floor(r() * K.tint.length)], c, r); }
+  return { wood, leaf: L.o, tips, mid: c };
+}
+/** Bougainvillea through the crown of a big tree: pink over a few whole boughs, thinning at their edges, never an even sprinkle. */
+function climb({ tips, mid }, part, seed, toGate) { // the first boughs to flower are those facing the gate
+  const r = rng(seed), L = leaves(2), far = tips.map(q => q.p.distanceTo(mid) * .6 + q.p.clone().sub(mid).dot(toGate)), at = tips.map((q, i) => i).sort((a, b) => far[b] - far[a]), hubs = []; for (const i of at) if (hubs.length < 5 && hubs.every(h => h.distanceTo(tips[i].p) > 3)) hubs.push(tips[i].p);
+  const near = tips.map(q => [Math.min(...hubs.map(h => h.distanceTo(q.p))) + r() * .9, q]).sort((a, b) => a[0] - b[0]).slice(0, Math.round(tips.length * part));
+  for (const [, q] of near) for (let i = 0; i < 17; i++) { const out = q.p.clone().sub(mid).setY(0).normalize(), p = q.p.clone().addScaledVector(out, .35 + r() * .5).add(V((r() - .5) * 1.7, (r() - .5) * 1.5, (r() - .5) * 1.7)); L.card(p, V(out.x * .7 + (r() - .5) * .8, r() * 1.1 - .45, out.z * .7 + (r() - .5) * .8).normalize(), .8 + r() * .45, [[0, 0], [1, 0], [0, 1], [1, 1]][Math.floor(r() * 4)], ['#ffffff', '#e3c4d4', '#f6e2ec'][Math.floor(r() * 3)], mid, r); }
+  return L.o;
 }
 /** Mast tree (Ashoka): a tall column of hanging leaves. */
 function mast(seed) {
@@ -49,11 +59,11 @@ function palm(seed) {
   const wood = { p: [], n: [], u: [], i: [] }; for (let k = 0; k < 5; k++) { const x = (r() - .5) * .4, z = (r() - .5) * .4, b = wood.p.length / 3; for (const y of [-.1, .9]) for (let j = 0; j <= 5; j++) { const A = j / 5 * Math.PI * 2; wood.p.push(x + Math.cos(A) * .035, y, z + Math.sin(A) * .035); wood.n.push(Math.cos(A), 0, Math.sin(A)); wood.u.push(j / 5, y); } for (let j = 0; j < 5; j++) wood.i.push(b + j, b + j + 6, b + j + 1, b + j + 1, b + j + 6, b + j + 7); }
   return { wood, leaf: o };
 }
-function leaves() {
+function leaves(sheet = 4) {
   const o = { p: [], n: [], u: [], c: [], w: [], i: [] }, col = new THREE.Color();
   return { o, card(p, up, s, cell, tint, centre, r) { // two crossed quads would double the cost; one bent quad reads well enough
     const side = V(r() - .5, (r() - .5) * .5, r() - .5).cross(up).normalize(), fw = side.clone().cross(up).normalize(), n = p.clone().sub(centre); n.y = n.y * .8 + s * .7; n.normalize(); const b = o.p.length / 3, f = .72 + r() * .42; col.set(tint).multiplyScalar(f * 1.45); const ph = r();
-    for (const [u, v] of [[0, 0], [.5, 0], [1, 0], [0, 1], [.5, 1], [1, 1]]) { const k = (u - .5) * s, bow = (.25 - (u - .5) ** 2) * s * .55; o.p.push(p.x + side.x * k + up.x * v * s + fw.x * bow, p.y + side.y * k + up.y * v * s + fw.y * bow, p.z + side.z * k + up.z * v * s + fw.z * bow); o.n.push(n.x, n.y, n.z); o.u.push((cell[0] + .01 + u * .98) / 4, 1 - (cell[1] + .995 - v * .985) / 4); o.c.push(col.r, col.g, col.b); o.w.push(v * .8 + .2, ph); }
+    for (const [u, v] of [[0, 0], [.5, 0], [1, 0], [0, 1], [.5, 1], [1, 1]]) { const k = (u - .5) * s, bow = (.25 - (u - .5) ** 2) * s * .55; o.p.push(p.x + side.x * k + up.x * v * s + fw.x * bow, p.y + side.y * k + up.y * v * s + fw.y * bow, p.z + side.z * k + up.z * v * s + fw.z * bow); o.n.push(n.x, n.y, n.z); o.u.push((cell[0] + .01 + u * .98) / sheet, 1 - (cell[1] + .995 - v * .985) / sheet); o.c.push(col.r, col.g, col.b); o.w.push(v * .8 + .2, ph); }
     o.i.push(b, b + 1, b + 4, b, b + 4, b + 3, b + 1, b + 2, b + 5, b + 1, b + 5, b + 4); } };
 }
 /** The crown from a distance: one card in three, larger, each a plain quad. */
@@ -63,16 +73,18 @@ const geom = a => { const g = new THREE.BufferGeometry(); g.setAttribute('positi
 export function plantTrees(scene, loader, list, aniso) {
   const load = (n, s) => { const t = loader.load(`assets/tex/${n}.webp`); t.anisotropy = aniso; if (s) t.colorSpace = THREE.SRGBColorSpace; return t; }, wrap = t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
   const bark = new THREE.MeshStandardMaterial({ map: wrap(load('bark', true)), normalMap: wrap(load('bark-nor')), roughness: .95, color: '#b9ab98' });
-  const map = load('foliage', true), leaf = new THREE.MeshStandardMaterial({ map, vertexColors: true, alphaTest: .42, alphaToCoverage: true, side: THREE.DoubleSide, roughness: .8 });
+  const dress = (map, green) => { const leaf = new THREE.MeshStandardMaterial({ map, vertexColors: true, alphaTest: .42, alphaToCoverage: true, side: THREE.DoubleSide, roughness: .8 });
   const sway = 'float sw=uWind; vec3 wo=(modelMatrix*vec4(0.,0.,0.,1.)).xyz;\n#ifdef USE_INSTANCING\n wo=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;\n#endif\n transformed+=sway.x*vec3(sin(sw*1.3+wo.x+position.y*.6+sway.y*6.3),.5*sin(sw*2.1+sway.y*9.),cos(sw*1.1+wo.z+position.x*.5+sway.y*5.))*.055;';
   leaf.onBeforeCompile = s => { s.uniforms.uWind = wind; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 sway;uniform float uWind;').replace('#include <begin_vertex>', '#include <begin_vertex>\n' + sway);
-    s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n{ float l=dot(diffuseColor.rgb,vec3(.3,.59,.11)); diffuseColor.rgb=mix(vec3(l)*vec3(1.14,1.03,.72),diffuseColor.rgb,.36)*vec3(.9,.86,.78); }').replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;float faceDirection=1.;')
+    s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n{ float l=dot(diffuseColor.rgb,vec3(.3,.59,.11)); diffuseColor.rgb=${green ? 'mix(vec3(l)*vec3(1.14,1.03,.72),diffuseColor.rgb,.36)*vec3(.9,.86,.78)' : 'mix(vec3(l),diffuseColor.rgb,1.16)*.62'}; }`).replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;float faceDirection=1.;')
       // Sunlight through leaves: the far side of the crown still glows yellow-green.
-      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n#if NUM_DIR_LIGHTS>0\n{ vec3 L=directionalLights[0].direction; float back=max(0.,dot(-normal,L))*.55+.12*pow(max(0.,dot(-geometryViewDir,L)),3.); reflectedLight.directDiffuse+=directionalLights[0].color*diffuseColor.rgb*vec3(1.1,1.08,.6)*back*.24; }\n#endif\n reflectedLight.directSpecular*=.12; reflectedLight.indirectSpecular*=.0;'); };
-  const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: .42, side: THREE.DoubleSide });
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n#if NUM_DIR_LIGHTS>0\n{ vec3 L=directionalLights[0].direction; float back=max(0.,dot(-normal,L))*.55+.12*pow(max(0.,dot(-geometryViewDir,L)),3.); reflectedLight.directDiffuse+=directionalLights[0].color*diffuseColor.rgb*${green ? 'vec3(1.1,1.08,.6)' : 'vec3(1.2)'}*back*.24; }\n#endif\n reflectedLight.directSpecular*=.12; reflectedLight.indirectSpecular*=.0;`); }; leaf.customProgramCacheKey = () => 'leaf' + green;
+  const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: .42, side: THREE.DoubleSide }); return { leaf, depth }; }, plain = dress(load('foliage', true), true), pink = dress(bloomSheet(), false);
+  list = [...list, ...BLOOMS.map(([x, z, s, r], v) => ({ kind: 'bloom', x, z, s, r, v }))]; petals(scene, wind);
   const groups = new Map(); for (const t of list) { const k = `${t.kind}:${t.v % (t.kind === 'rain' ? 4 : 3)}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(t); }
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = V(0, 1, 0);
   for (const [k, ts] of groups) { const [kind, v] = k.split(':'), g = kind === 'mast' ? mast(+v * 13 + 5) : kind === 'palm' ? palm(+v * 17 + 2) : grow(kind, +v * 31 + 9);
-    const wood = geom(g.wood), crown = geom(g.leaf), light = kind === 'palm' ? crown : geom(sparse(g.leaf)), trunk = g.wood.far?.length ? wood.clone().setIndex(g.wood.far) : wood; crown.computeBoundingSphere(); const B = crown.boundingSphere;
-    plant(scene, ts.map(t => { const s = t.s * Math.max(t.sw || 1, t.sy || 1), y = (t.y ?? .15) + rise(t.x); q.setFromAxisAngle(up, t.r); return { m: m.compose(V(t.x, y, t.z), q, V(t.s * (t.sw || 1), t.s * (t.sy || 1), t.s * (t.sw || 1))).clone(), x: t.x, y: y + B.center.y * t.s * (t.sy || 1), z: t.z, r: (B.radius + Math.hypot(B.center.x, B.center.z)) * s + .5 }; }), [[wood, bark], [crown, leaf]], [[trunk, bark], [light, leaf]], [[trunk, undefined], [light, depth]]); }
+    const { leaf, depth } = kind === 'bloom' ? pink : plain, wood = geom(g.wood), crown = geom(g.leaf), light = kind === 'palm' ? crown : geom(sparse(g.leaf)), trunk = g.wood.far?.length ? wood.clone().setIndex(g.wood.far) : wood; crown.computeBoundingSphere(); const B = crown.boundingSphere;
+    const put = (t => { const s = t.s * Math.max(t.sw || 1, t.sy || 1), y = (t.y ?? .15) + rise(t.x); q.setFromAxisAngle(up, t.r); return { m: m.compose(V(t.x, y, t.z), q, V(t.s * (t.sw || 1), t.s * (t.sy || 1), t.s * (t.sw || 1))).clone(), x: t.x, y: y + B.center.y * t.s * (t.sy || 1), z: t.z, r: (B.radius + Math.hypot(B.center.x, B.center.z)) * s + .5 }; }); plant(scene, ts.map(put), [[wood, bark], [crown, leaf]], [[trunk, bark], [light, leaf]], [[trunk, undefined], [light, depth]]);
+    for (const t of ts) { const c = CLIMBS.find(([x, z]) => x === t.x && z === t.z); if (!c) continue; const o = climb(g, c[2], Math.round(t.x * 10) + 700, V(-t.x, 0, 1 - t.z).normalize().applyAxisAngle(up, -t.r)), thin = geom(sparse(o)); plant(scene, [put(t)], [[geom(o), pink.leaf]], [[thin, pink.leaf]], [[thin, pink.depth]]); } }
 }
