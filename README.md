@@ -23,6 +23,7 @@ Run it: `python3 -m http.server 8123` in this folder, then open http://localhost
 | `js/outfit.js` | The player's crop top, cargos, Sambas, ponytail and hoops |
 | `js/moves.js` | Jumping and waving |
 | `js/lod.js` | Detail levels, and drawing only what is in view |
+| `js/shack.js` | The blue tarpaulin shack and street cabinets beside the momo stall |
 | `js/bougainvillea.js` | The pink trees at the back gate and their falling petals |
 | `js/people.js` | The people, and `Walker`, the woman you control |
 | `js/street.js` | Ground, railings, gates, poles, barricades |
@@ -34,7 +35,7 @@ Run it: `python3 -m http.server 8123` in this folder, then open http://localhost
 The gate, railings, hostels, trees and daylight follow Google Street View of 1st Cross Rd (January 2026), used only to look at: no Google images are in this project. What shows of the hostels behind the gate follows a public 360 photo of the inner road (March 2018), looked at in the same way.
 
 ## Guesses to replace with photos
-The height of the climb past Toast Masters (judged by eye), the distance to the fruit corner (shortened on purpose), the background blocks along Bull Temple Road, the hidden end of the red-wall quote, what stands behind the closed back gate after 2018, the momo stall and chai counter, everything behind the NGH-1 gate and the boys' hostel yard that the street photos do not show, the back and sides of Sagar Xerox and the white house beside it, the wording of the Kannada quote on the Mount Joy Road wall and the upper floors there, the 2nd Cross side of the Classic corner past its first shop windows, the upper floors above S.L.V Bakery, the houses on 3rd Cross beyond the photos, both side roads at the Toast Masters junction past their first houses, the buildings past Chats Point, all menus and interiors, building heights, and the ground, which is flat here.
+The height of the climb past Toast Masters (judged by eye), the distance to the fruit corner (shortened on purpose), the background blocks along Bull Temple Road, the hidden end of the red-wall quote, what stands behind the closed back gate after 2018, the momo stall, what is under the blue tarpaulins next to it, everything behind the NGH-1 gate and the boys' hostel yard that the street photos do not show, the back and sides of Sagar Xerox and the white house beside it, the wording of the Kannada quote on the Mount Joy Road wall and the upper floors there, the 2nd Cross side of the Classic corner past its first shop windows, the upper floors above S.L.V Bakery, the houses on 3rd Cross beyond the photos, both side roads at the Toast Masters junction past their first houses, the buildings past Chats Point, all menus and interiors, building heights, and the ground, which is flat here.
 
 ## Credits
 Map: © OpenStreetMap contributors (ODbL). Textures, sky, leaves: Poly Haven (CC0). People: Microsoft Rocketbox (MIT). Main walk: Stride by jakey, Motion Lab by blendi (MIT). Sounds: Freesound (CC0). Licence texts are in `assets/licences`.

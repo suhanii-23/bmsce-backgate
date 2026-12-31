@@ -1,10 +1,11 @@
-// Sun, sky and light for three times of day. Sky photographs: Poly Haven (CC0).
+// Sun, sky and light for four times of day. Sky photographs: Poly Haven (CC0).
 import * as THREE from 'three';
 import { night } from './core.js';
 const V = THREE.Vector3;
 export const TIMES = {
+  morning: { label: 'Morning', pic: 'evening', sunU: .6383, az: 132, el: 40, sun: '#ffdca6', power: 7.4, sky: 1.0, env: 1.05, fill: .4, wash: .4, tint: '#f8f4f4', fog: '#dde4e8', far: 270, exp: .95, night: 0 },
   day: { label: 'Afternoon', pic: 'day', sunU: .5951, az: 243, el: 44, sun: '#ffe9c8', power: 6.6, sky: 1.0, env: .95, fill: .4, wash: .62, tint: '#fff6ea', fog: '#eceeec', far: 330, exp: 1.02, night: 0 },
-  evening: { label: 'Golden evening', pic: 'evening', sunU: .6383, az: 256, el: 21, sun: '#ffa552', power: 7.2, sky: 1.0, env: 1.05, fill: .3, wash: .2, tint: '#ffe2c0', fog: '#d9b795', far: 300, exp: .86, night: .3 },
+  evening: { label: 'Evening', pic: 'evening', sunU: .6383, az: 256, el: 21, sun: '#ffa552', power: 7.2, sky: 1.0, env: 1.05, fill: .3, wash: .2, tint: '#ffe2c0', fog: '#d9b795', far: 300, exp: .86, night: .3 },
   night: { label: 'Night', pic: 'evening', sunU: .6383, az: 120, el: 50, sun: '#8ea6d8', power: .75, sky: .05, env: .3, fill: .04, wash: 0, tint: '#7f9ae0', fog: '#141a28', far: 260, exp: 1.0, night: 1 },
 };
 export class Sky {
