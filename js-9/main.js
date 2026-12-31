@@ -84,8 +84,12 @@ const her = new Walker(scene, 'girl-tee', 0, await gltf), body = her.mesh; dress
   const loop = now => { const raw = (now - last) / 1000; last = now; if (!world.held) frame(Math.min(.05, raw)); if (playing && detail === 'auto') tune(raw); requestAnimationFrame(loop); };
   const world = window.world = { me, face, setTime, scene, renderer, camera, life, sky, solids: b.solids, missing, frame, held: false, keys, play, her, set free(v) { free = v; }, move, moves, setLevel, setDetail, get level() { return level; }, get detail() { return detail; }, floorAt: (x, z, y) => floorAt(b, x, z, y), refresh: () => { nearAt = [1e9, 0]; } };
   // Prepare every surface now, so that nothing stutters the first time it comes into view.
-  $('load').textContent = 'Getting everything ready…'; frame(.016); if (film.on) renderer.setRenderTarget(film.full); const ready = renderer.compileAsync(scene, camera).catch(() => {}); renderer.setRenderTarget(null); await Promise.race([ready, new Promise(r => setTimeout(r, 12000))]);
+  $('load').textContent = 'Getting everything ready…'; frame(.016); const lit = on => sky.lamps.forEach(l => { l.visible = on; }), dark = TIMES[time].night > 0;
+  // Street lamps on and lamps off are two different sets of surfaces: make both, or the first switch to Evening freezes. The same goes for with and without the film finish, which Auto drops on slow computers.
+  const ready = []; for (const to of film.on ? [null, film.full] : [null]) for (const on of [!dark, dark]) { renderer.setRenderTarget(to); lit(on); ready.push(renderer.compileAsync(scene, camera).catch(() => {})); } renderer.setRenderTarget(null);
+  const built = async () => { await Promise.all(ready); while (renderer.info.programs.some(p => !p.isReady())) await new Promise(r => setTimeout(r, 30)); }; await Promise.race([built(), new Promise(r => setTimeout(r, 12000))]);
   { const seen = new Set(); scene.traverse(o => { for (const m of [o.material].flat()) if (m) for (const k of ['map', 'normalMap']) if (m[k]?.image && !seen.has(m[k])) { seen.add(m[k]); renderer.initTexture(m[k]); } }); }
+  { const was = time; for (const t of ['evening', was]) { setTime(t); frame(.016); } } // draw one evening picture behind the loading screen, so its sky is ready too
   $('bar').style.width = '100%'; $('load').textContent = missing.length ? `${missing.length} picture file(s) did not load, so some surfaces look plain.` : ''; $('go').disabled = false; $('go').textContent = 'Start walking'; world.ready = true; document.body.classList.add('ready'); last = performance.now(); requestAnimationFrame(loop);
 }
 start().catch(e => { console.error(e); fail(`Something went wrong: ${e.message}. Reload the page to try again.`); });

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { At, T, bg, KN, EN, FAT, SCRIPT, rng } from './core.js';
 import { classicBoards } from './writings.js';
+import { bskBiryani } from './bsk.js';
 import { win, balcony, awning, acUnit, tank, chair, stool, table, crate, shopBox, counter, building } from './buildings.js';
 import { dirAngle, bunting } from './street.js';
 
@@ -236,8 +237,7 @@ export function deliSide(b) {
     a2.sign(1.75, .75, 0, 1.05, 1.65, (c, w, h) => { bg(c, w, h, '#d9ccb0'); T(c, 'STACKED', w / 2, h * .1, h * .08, EN, '#8d3a2a', { max: w * .8, weight: 800 }); dish(c, 'burger', w * .06, h * .24, w * .88, h * .48); T(c, 'Neighbourhood', w / 2, h * .85, h * .08, SCRIPT, '#8d5a2a', { max: w * .84, weight: 400 }); }, { depth: .04, edge: '#d9d4c6', ppm: 240 });
     a2.sign(-.2, 3.05, .5, 4.3, 1.15, (c, w, h) => { bg(c, w, h, '#2c2d2e'); c.strokeStyle = '#1c1d1e'; c.lineWidth = h * .05; c.strokeRect(0, 0, w, h); T(c, 'Neighbourhood', w / 2, h * .45, h * .56, SCRIPT, '#efede6', { max: w * .9, weight: 400 }); c.strokeStyle = '#efede6'; c.lineWidth = h * .055; c.lineCap = 'round'; c.beginPath(); c.moveTo(w * .36, h * .82); c.quadraticCurveTo(w * .62, h * .74, w * .9, h * .8); c.stroke(); }, { depth: .12, glow: 1, edge: '#1c1d1e', ppm: 260 }); for (const x of [-2.6, 2.35]) a2.at(x, 3.35, .95, Math.PI / 2 * (x < 0 ? -1 : 1)).sign(0, 0, 0, .95, .6, (c, w, h) => { bg(c, w, h, '#dedbd2'); T(c, 'Neighbourhood', w / 2, h * .5, h * .34, SCRIPT, '#26272a', { max: w * .86, weight: 400 }); }, { both: true, depth: .06, glow: 1 });
     for (const x of [-1.35, 1.05]) { for (let i = 0; i < 26; i++) a2.box('cloth', i % 3 ? '#8d8574' : '#776f60', x, 4.35 + i * .085, -.72 + .05 * Math.sin(i), 2.15, .08, .03); a2.box('iron', '#1f2023', x, 6.5, -.7, 2.3, .06, .08); } a2.box('iron', '#1f2023', 0, 5.2, -.55, 5.3, .04, .04); a2.sign(0, 6.85, -.5, 3.2, .75, (c, w, h) => { bg(c, w, h, '#2c2d2e'); T(c, 'ನೈಬರ್‌ಹುಡ್', w / 2, h * .52, h * .68, KN, '#e4e1d8', { max: w * .9, weight: 800 }); }, { depth: .08, glow: 1 }); acUnit(a2, 2.1, 4.7, .1); a2.box('plain', '#a8794f', 2.1, 5.3, 0, .5, .3, .4); a2.cyl('metal', '#3c4038', 2.35, 0, .55, .28, .28, .85, 16); a2.solid(2.35, .55, .6, .6); }
-  { const h = a.at(-21, 0, 0, -.168), C = '#cbbdae'; h.box('plaster', C, -3.4, 0, -4.6, 6.6, 6.6, 8.4); h.solid(-3.4, -4.4, 6.6, 8.8); h.box('concrete', '#a5876a', -3.4, 6.6, -4.4, 6.9, .2, 9); balcony(h, -3.8, 3.3, 5, 1, { rail: '#5a5752' }); win(h, -4.6, 4.2, 1.1, 1.3, { z: -.4, shade: false, frame: '#5f8ba0' }); h.box('plain', '#7d4a36', -2.4, 3.35, -.36, .9, 2.1, .06); h.box('plain', '#a8542f', -4.4, 0, -.35, 2.6, 2.6, .08); h.box('glass', '#3a3f40', -4.4, .4, -.3, 2, 1.9, .04); cut(h, 'plaster', '#d0c6b8', [[-2.6, 0], [-2.6, .5], [-.3, 2.2], [-.3, 0]], .1, .2); h.solid(-1.4, .2, 2.3, .3); h.box('plaster', '#5f8ba0', -1.1, .8, .32, .34, .34, .01, 0, 0, .785); h.at(-6.3, 3.4, 1, Math.PI / 2).sign(0, 0, 0, 1, 1.6, board('PRINTS', 'ಅಂಗಡಿ', '#a5342a', '#ead9b0'), { both: true, depth: .06 });
-    for (const [x, w, k, H, q] of []) { h.wall('plaster', k, x, 0, -5, w, H, 9); h.box('concrete', '#8d8577', x, H, -5, w + .2, .7, 9.2); for (let f = 0; f < q; f++) for (const s of [-.28, .28]) f ? win(h, x + s * w, f * 3.1 + 1, 1.4, 1.3, { z: -.48, grille: true }) : h.box('shutter', s < 0 ? '#5f7d92' : '#8a867c', x + s * w, 0, -.46, 2.4, 2.4, .06); } }
+  bskBiryani(a.at(-21, 0, 0, -.168));
 }
 /** South-east side: blue hoarding round an empty plot, a mutton stall, and TeaDay under beige flats. */
 export function teaSide(b) {

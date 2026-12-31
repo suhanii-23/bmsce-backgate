@@ -9,6 +9,7 @@ Run it: `python3 -m http.server 8123` in this folder, then open http://localhost
 | `js/layout.js` | Roads, kerbs, place names and jump spots, in metres from the gate (x east, z south) |
 | `js/buildings.js` | Every named shop and hostel: signs, colours, furniture |
 | `js/neighbours.js` | Yellow house, SVC Bank, fronts around MK Dosa, NCP Tower, S.L.V Bakery corner, Lakshmi Prints, Panchamukhi Dairy, Classic corner, TeaDay, Santhosh Condiments, Neighbourhood Deli |
+| `js/bsk.js` | Pink house beside Neighbourhood Deli: BSK Dum Biryani, dry cleaner's hatch, painted steps |
 | `js/thirdcross.js` | The 3rd Cross crossing: back of TeaDay, the small shop beside it, the green house, Kumar Hotel, the temple |
 | `js/ahead.js` | Past Toast Masters: the junction, both side roads, 2nd Cross Road up to Chats Point |
 | `js/corner.js` | The corner with Bull Temple Road: big tree, Harish Fruits, the flats, Kamat Bugle Rock, the flagpole |
